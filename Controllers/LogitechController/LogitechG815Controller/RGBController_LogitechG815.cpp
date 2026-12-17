@@ -285,20 +285,15 @@ RGBController_LogitechG815::RGBController_LogitechG815(LogitechG815Controller* c
     modes.push_back(Ripple);
 
     /*---------------------------------------------------------*\
-    | Onboard modes hand the lighting back to the keyboard's    |
-    | stored profiles, one mode per profile (M1-M3)             |
+    | Onboard hands the lighting back to the keyboard's stored  |
+    | profiles; the M1-M3 keys pick the profile                 |
     \*---------------------------------------------------------*/
-    const char* onboard_names[] = { "Onboard M1", "Onboard M2", "Onboard M3" };
-
-    for(unsigned char profile_idx = 0; profile_idx < 3; profile_idx++)
-    {
-        mode Onboard;
-        Onboard.name                = onboard_names[profile_idx];
-        Onboard.value               = LOGITECH_G815_MODE_ONBOARD_M1 + profile_idx;
-        Onboard.flags               = 0;
-        Onboard.color_mode          = MODE_COLORS_NONE;
-        modes.push_back(Onboard);
-    }
+    mode Onboard;
+    Onboard.name                    = "Onboard";
+    Onboard.value                   = LOGITECH_G815_MODE_ONBOARD;
+    Onboard.flags                   = 0;
+    Onboard.color_mode              = MODE_COLORS_NONE;
+    modes.push_back(Onboard);
 
     SetupZones();
     std::copy(colors.begin(), colors.end(),std::back_inserter(current_colors));
@@ -567,10 +562,9 @@ void RGBController_LogitechG815::DeviceUpdateMode()
         return;
     }
 
-    if(modes[active_mode].value >= LOGITECH_G815_MODE_ONBOARD_M1
-    && modes[active_mode].value <= LOGITECH_G815_MODE_ONBOARD_M3)
+    if(modes[active_mode].value == LOGITECH_G815_MODE_ONBOARD)
     {
-        controller->SetOnboard(modes[active_mode].value - LOGITECH_G815_MODE_ONBOARD_M1 + 1);
+        controller->SetOnboard();
         return;
     }
 
