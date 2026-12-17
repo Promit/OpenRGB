@@ -17,6 +17,13 @@
 
 #define LOGITECH_G815_COMMIT_BYTE       0x7F
 #define LOGITECH_READ_TIMEOUT           300     //Timeout in ms
+#define LOGITECH_G815_FEATURE_8071_IDX  0x0F    //Index of RGB effects feature 0x8071
+#define LOGITECH_G815_SET_EFFECT        0x1E    //0x8071 function 1, set zone effect
+#define LOGITECH_G815_SET_SW_CONTROL    0x5E    //0x8071 function 5, software control
+#define LOGITECH_G815_SW_CONTROL_EFFECTS_1 0x03 //Software control value G Hub uses for effects
+#define LOGITECH_G815_SW_CONTROL_EFFECTS_2 0x05
+#define LOGITECH_G815_FEATURE_8100_IDX  0x11    //Index of onboard profiles feature 0x8100
+#define LOGITECH_G815_SET_ONBOARD_MODE  0x1E    //0x8100 function 1, set onboard mode
 
 enum
 {
@@ -49,6 +56,18 @@ enum
     LOGITECH_G815_MODE_CYCLE                = 0x03,
     LOGITECH_G815_MODE_WAVE                 = 0x04,
     LOGITECH_G815_MODE_DIRECT               = 0x05,
+};
+
+enum
+{
+    LOGITECH_G815_KEYBOARD_EFFECT_CYCLE     = 0x02,
+    LOGITECH_G815_KEYBOARD_EFFECT_BREATHING = 0x03
+};
+
+enum
+{
+    LOGITECH_G815_ONBOARD_MODE_ONBOARD      = 0x01,
+    LOGITECH_G815_ONBOARD_MODE_HOST         = 0x02
 };
 
 /*---------------------------------------------------------------------------------------------*\
@@ -115,4 +134,13 @@ private:
                     unsigned char       blue
                     );
     void        SendCommit();
+    void        SendOnboardMode
+                    (
+                    unsigned char       onboard_mode
+                    );
+    void        SendSoftwareControl
+                    (
+                    unsigned char       control,
+                    unsigned char       flags
+                    );
 };
