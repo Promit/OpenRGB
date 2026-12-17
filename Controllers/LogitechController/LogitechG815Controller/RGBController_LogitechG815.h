@@ -14,6 +14,12 @@
 #include "RGBController.h"
 #include "LogitechG815Controller.h"
 
+/*---------------------------------------------------------*\
+| A value no real color has (RGBColor uses only the low   |
+| 24 bits), marking a key whose state is unknown.         |
+\*---------------------------------------------------------*/
+#define LOGITECH_G815_COLOR_UNKNOWN     0xFF000000
+
 class RGBController_LogitechG815 : public RGBController
 {
 public:
