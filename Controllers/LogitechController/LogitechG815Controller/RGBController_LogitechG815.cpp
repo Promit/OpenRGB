@@ -496,6 +496,14 @@ void RGBController_LogitechG815::DeviceUpdateMode()
         \*-----------------------------------------------------*/
         controller->SendSingleLed(0x29,0,0,0);
         controller->Commit();
+
+        /*-----------------------------------------------------*\
+        | The keyboard keeps whatever it showed before for keys |
+        | not sent since, and nothing has been sent in Direct   |
+        | yet. Forget the colors we think it has so the next    |
+        | update sends every key, black ones included.          |
+        \*-----------------------------------------------------*/
+        std::fill(current_colors.begin(), current_colors.end(), LOGITECH_G815_COLOR_UNKNOWN);
         return;
     }
 
