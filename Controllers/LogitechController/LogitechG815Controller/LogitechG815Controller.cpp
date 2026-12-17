@@ -346,9 +346,9 @@ void LogitechG815Controller::SendMode
     memset(usb_buf, 0x00, sizeof(usb_buf));
 
     /*-----------------------------------------------------*\
-    | Each zone lists its effects in its own order. The     |
-    | keyboard zone has cycle before breathing, the logo    |
-    | zone the other way around.                            |
+    | Each zone lists its effects in its own order (0x8071  |
+    | function 0). Zone 0 has cycle before breathing, zone  |
+    | 1 the other way around.                               |
     \*-----------------------------------------------------*/
     unsigned char effect = mode;
 
