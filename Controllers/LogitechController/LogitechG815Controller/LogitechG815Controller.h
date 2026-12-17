@@ -19,6 +19,8 @@
 #define LOGITECH_READ_TIMEOUT           300     //Timeout in ms
 #define LOGITECH_G815_FEATURE_8071_IDX  0x0F    //Index of RGB effects feature 0x8071
 #define LOGITECH_G815_SET_EFFECT        0x1E    //0x8071 function 1, set zone effect
+#define LOGITECH_G815_FEATURE_8100_IDX  0x11    //Index of onboard profiles feature 0x8100
+#define LOGITECH_G815_SET_ONBOARD_MODE  0x1E    //0x8100 function 1, set onboard mode
 
 enum
 {
@@ -55,8 +57,14 @@ enum
 
 enum
 {
-    LOGITECH_G815_LOGO_MODE_CYCLE           = 0x02,
-    LOGITECH_G815_LOGO_MODE_BREATHING       = 0x03
+    LOGITECH_G815_KEYBOARD_EFFECT_CYCLE     = 0x02,
+    LOGITECH_G815_KEYBOARD_EFFECT_BREATHING = 0x03
+};
+
+enum
+{
+    LOGITECH_G815_ONBOARD_MODE_ONBOARD      = 0x01,
+    LOGITECH_G815_ONBOARD_MODE_HOST         = 0x02
 };
 
 /*---------------------------------------------------------------------------------------------*\
@@ -123,4 +131,8 @@ private:
                     unsigned char       blue
                     );
     void        SendCommit();
+    void        SendOnboardMode
+                    (
+                    unsigned char       onboard_mode
+                    );
 };
