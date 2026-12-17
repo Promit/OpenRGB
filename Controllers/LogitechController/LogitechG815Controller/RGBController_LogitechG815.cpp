@@ -442,9 +442,9 @@ void RGBController_LogitechG815::DeviceUpdateLEDs()
     if(led_in_little_frame > 0)
     {
         /*-----------------------------------------------------*\
-        | Zeroing just what is needed                           |
+        | Zero the rest of the frame after the last key         |
         \*-----------------------------------------------------*/
-        memset(frame_buffer_little_mode + (led_in_little_frame * 4 - 1), 0x00, sizeof(frame_buffer_little_mode) - led_in_little_frame * 4);
+        memset(frame_buffer_little_mode + (led_in_little_frame * 4), 0x00, sizeof(frame_buffer_little_mode) - led_in_little_frame * 4);
 
         /*-----------------------------------------------------*\
         | Data byte                                             |
