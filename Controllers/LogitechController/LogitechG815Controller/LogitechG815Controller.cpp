@@ -66,6 +66,11 @@ void LogitechG815Controller::SetMode
     unsigned char       blue
     )
 {
+    /*-----------------------------------------------------*\
+    | In onboard mode the stored profile owns the lighting  |
+    | and effects sent from the host are ignored            |
+    \*-----------------------------------------------------*/
+    SendOnboardMode(LOGITECH_G815_ONBOARD_MODE_HOST);
     SendMode(LOGITECH_G815_ZONE_MODE_KEYBOARD, mode, speed, red, green, blue);
     SendMode(LOGITECH_G815_ZONE_MODE_LOGO,     mode, speed, red, green, blue);
     SendCommit();
@@ -252,6 +257,35 @@ void LogitechG815Controller::SendDirectFrame
     hid_read_timeout(dev_pkt_0x11, usb_buf, 20, LOGITECH_READ_TIMEOUT);
 }
 
+void LogitechG815Controller::SendOnboardMode
+    (
+    unsigned char       onboard_mode
+    )
+{
+    unsigned char usb_buf[20];
+
+    /*-----------------------------------------------------*\
+    | Zero out buffer                                       |
+    \*-----------------------------------------------------*/
+    memset(usb_buf, 0x00, sizeof(usb_buf));
+
+    /*-----------------------------------------------------*\
+    | Set up Set Onboard Mode packet (feature 0x8100,       |
+    | function 1)                                           |
+    \*-----------------------------------------------------*/
+    usb_buf[0x00]           = 0x11;
+    usb_buf[0x01]           = 0xFF;
+    usb_buf[0x02]           = LOGITECH_G815_FEATURE_8100_IDX;
+    usb_buf[0x03]           = LOGITECH_G815_SET_ONBOARD_MODE;
+    usb_buf[0x04]           = onboard_mode;
+
+    /*-----------------------------------------------------*\
+    | Send packet                                           |
+    \*-----------------------------------------------------*/
+    hid_write(dev_pkt_0x11, usb_buf, 20);
+    hid_read_timeout(dev_pkt_0x11, usb_buf, 20, LOGITECH_READ_TIMEOUT);
+}
+
 void LogitechG815Controller::SendMode
     (
     unsigned char       zone,
@@ -270,20 +304,21 @@ void LogitechG815Controller::SendMode
     memset(usb_buf, 0x00, sizeof(usb_buf));
 
     /*-----------------------------------------------------*\
-    | The logo zone numbers its effects differently: cycle  |
-    | and breathing are swapped                             |
+    | Each zone lists its effects in its own order. The     |
+    | keyboard zone has cycle before breathing, the logo    |
+    | zone the other way around.                            |
     \*-----------------------------------------------------*/
     unsigned char effect = mode;
 
-    if(zone == LOGITECH_G815_ZONE_MODE_LOGO)
+    if(zone == LOGITECH_G815_ZONE_MODE_KEYBOARD)
     {
         if(mode == LOGITECH_G815_MODE_CYCLE)
         {
-            effect = LOGITECH_G815_LOGO_MODE_CYCLE;
+            effect = LOGITECH_G815_KEYBOARD_EFFECT_CYCLE;
         }
         else if(mode == LOGITECH_G815_MODE_BREATHING)
         {
-            effect = LOGITECH_G815_LOGO_MODE_BREATHING;
+            effect = LOGITECH_G815_KEYBOARD_EFFECT_BREATHING;
         }
     }
 
