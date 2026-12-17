@@ -240,6 +240,50 @@ RGBController_LogitechG815::RGBController_LogitechG815(LogitechG815Controller* c
     Breathing.speed                 = LOGITECH_G815_SPEED_NORMAL;
     modes.push_back(Breathing);
 
+    mode Wave;
+    Wave.name                       = "Rainbow Wave";
+    Wave.value                      = LOGITECH_G815_MODE_WAVE;
+    Wave.flags                      = MODE_FLAG_HAS_SPEED | MODE_FLAG_HAS_DIRECTION_LR | MODE_FLAG_HAS_DIRECTION_UD;
+    Wave.color_mode                 = MODE_COLORS_NONE;
+    Wave.speed_min                  = LOGITECH_G815_SPEED_SLOWEST;
+    Wave.speed_max                  = LOGITECH_G815_SPEED_FASTEST;
+    Wave.speed                      = LOGITECH_G815_SPEED_NORMAL;
+    Wave.direction                  = MODE_DIRECTION_RIGHT;
+    modes.push_back(Wave);
+
+    mode WaveCenterOut;
+    WaveCenterOut.name              = "Rainbow Wave Center Out";
+    WaveCenterOut.value             = LOGITECH_G815_MODE_WAVE_CENTER_OUT;
+    WaveCenterOut.flags             = MODE_FLAG_HAS_SPEED;
+    WaveCenterOut.color_mode        = MODE_COLORS_NONE;
+    WaveCenterOut.speed_min         = LOGITECH_G815_SPEED_SLOWEST;
+    WaveCenterOut.speed_max         = LOGITECH_G815_SPEED_FASTEST;
+    WaveCenterOut.speed             = LOGITECH_G815_SPEED_NORMAL;
+    modes.push_back(WaveCenterOut);
+
+    mode WaveCenterIn;
+    WaveCenterIn.name               = "Rainbow Wave Center In";
+    WaveCenterIn.value              = LOGITECH_G815_MODE_WAVE_CENTER_IN;
+    WaveCenterIn.flags              = MODE_FLAG_HAS_SPEED;
+    WaveCenterIn.color_mode         = MODE_COLORS_NONE;
+    WaveCenterIn.speed_min          = LOGITECH_G815_SPEED_SLOWEST;
+    WaveCenterIn.speed_max          = LOGITECH_G815_SPEED_FASTEST;
+    WaveCenterIn.speed              = LOGITECH_G815_SPEED_NORMAL;
+    modes.push_back(WaveCenterIn);
+
+    mode Ripple;
+    Ripple.name                     = "Ripple";
+    Ripple.value                    = LOGITECH_G815_MODE_RIPPLE;
+    Ripple.flags                    = MODE_FLAG_HAS_MODE_SPECIFIC_COLOR | MODE_FLAG_HAS_SPEED;
+    Ripple.colors_min               = 1;
+    Ripple.colors_max               = 1;
+    Ripple.color_mode               = MODE_COLORS_MODE_SPECIFIC;
+    Ripple.colors.resize(1);
+    Ripple.speed_min                = LOGITECH_G815_RIPPLE_SLOWEST;
+    Ripple.speed_max                = LOGITECH_G815_RIPPLE_FASTEST;
+    Ripple.speed                    = LOGITECH_G815_RIPPLE_NORMAL;
+    modes.push_back(Ripple);
+
     SetupZones();
     std::copy(colors.begin(), colors.end(),std::back_inserter(current_colors));
 }
@@ -518,5 +562,22 @@ void RGBController_LogitechG815::DeviceUpdateMode()
         blu = RGBGetBValue(modes[active_mode].colors[0]);
     }
 
-    controller->SetMode(modes[active_mode].value, modes[active_mode].speed, red, grn, blu);
+    unsigned char wave_direction = LOGITECH_G815_WAVE_DIRECTION_LEFT_TO_RIGHT;
+
+    switch(modes[active_mode].direction)
+    {
+        case MODE_DIRECTION_LEFT:
+            wave_direction = LOGITECH_G815_WAVE_DIRECTION_RIGHT_TO_LEFT;
+            break;
+
+        case MODE_DIRECTION_UP:
+            wave_direction = LOGITECH_G815_WAVE_DIRECTION_BOTTOM_TO_TOP;
+            break;
+
+        case MODE_DIRECTION_DOWN:
+            wave_direction = LOGITECH_G815_WAVE_DIRECTION_TOP_TO_BOTTOM;
+            break;
+    }
+
+    controller->SetMode(modes[active_mode].value, modes[active_mode].speed, wave_direction, red, grn, blu);
 }
