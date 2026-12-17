@@ -24,6 +24,7 @@
 #define LOGITECH_G815_SW_CONTROL_EFFECTS_2 0x05
 #define LOGITECH_G815_FEATURE_8100_IDX  0x11    //Index of onboard profiles feature 0x8100
 #define LOGITECH_G815_SET_ONBOARD_MODE  0x1E    //0x8100 function 1, set onboard mode
+#define LOGITECH_G815_SET_PROFILE       0x3E    //0x8100 function 3, set current profile
 
 enum
 {
@@ -59,6 +60,9 @@ enum
     LOGITECH_G815_MODE_WAVE_CENTER_OUT      = 0x06,
     LOGITECH_G815_MODE_WAVE_CENTER_IN       = 0x07,
     LOGITECH_G815_MODE_RIPPLE               = 0x08,
+    LOGITECH_G815_MODE_ONBOARD_M1           = 0x09,
+    LOGITECH_G815_MODE_ONBOARD_M2           = 0x0A,
+    LOGITECH_G815_MODE_ONBOARD_M3           = 0x0B,
 };
 
 enum
@@ -145,6 +149,10 @@ public:
                     unsigned char       green,
                     unsigned char       blue
                     );
+    void        SetOnboard
+                    (
+                    unsigned char       profile
+                    );
 
 private:
     hid_device* dev_pkt_0x11;
@@ -176,5 +184,9 @@ private:
                     (
                     unsigned char       control,
                     unsigned char       flags
+                    );
+    void        SendCurrentProfile
+                    (
+                    unsigned char       profile
                     );
 };

@@ -98,6 +98,22 @@ void LogitechG815Controller::SetMode
     SendMode(LOGITECH_G815_ZONE_MODE_LOGO, logo_mode, speed, wave_direction, red, green, blue);
 }
 
+void LogitechG815Controller::SetOnboard
+    (
+    unsigned char       profile
+    )
+{
+    /*-----------------------------------------------------*\
+    | Hand the lighting back to the keyboard's stored       |
+    | profiles, like G Hub's onboard memory mode, and pick  |
+    | profile 1-3 (the same as pressing M1-M3). The M keys  |
+    | keep switching profiles on the keyboard afterwards.   |
+    \*-----------------------------------------------------*/
+    SendSoftwareControl(0x00, 0x00);
+    SendOnboardMode(LOGITECH_G815_ONBOARD_MODE_ONBOARD);
+    SendCurrentProfile(profile);
+}
+
 /*-------------------------------------------------------------------------------------------------*\
 | Private packet sending functions.                                                                 |
 \*-------------------------------------------------------------------------------------------------*/
@@ -135,6 +151,14 @@ void LogitechG815Controller::InitializeDirect()
     | use, so Direct runs the way it always has             |
     \*-----------------------------------------------------*/
     SendSoftwareControl(0x00, 0x00);
+
+    /*-----------------------------------------------------*\
+    | Switch to host mode first. The effect commands below  |
+    | carry the persistence flag, which might save "off"    |
+    | into the active profile if a stored profile is in     |
+    | control.                                              |
+    \*-----------------------------------------------------*/
+    SendOnboardMode(LOGITECH_G815_ONBOARD_MODE_HOST);
 
     /*-----------------------------------------------------*\
     | Zero out buffer                                       |
@@ -306,6 +330,36 @@ void LogitechG815Controller::SendOnboardMode
     usb_buf[0x02]           = LOGITECH_G815_FEATURE_8100_IDX;
     usb_buf[0x03]           = LOGITECH_G815_SET_ONBOARD_MODE;
     usb_buf[0x04]           = onboard_mode;
+
+    /*-----------------------------------------------------*\
+    | Send packet                                           |
+    \*-----------------------------------------------------*/
+    hid_write(dev_pkt_0x11, usb_buf, 20);
+    hid_read_timeout(dev_pkt_0x11, usb_buf, 20, LOGITECH_READ_TIMEOUT);
+}
+
+void LogitechG815Controller::SendCurrentProfile
+    (
+    unsigned char       profile
+    )
+{
+    unsigned char usb_buf[20];
+
+    /*-----------------------------------------------------*\
+    | Zero out buffer                                       |
+    \*-----------------------------------------------------*/
+    memset(usb_buf, 0x00, sizeof(usb_buf));
+
+    /*-----------------------------------------------------*\
+    | Set up Set Current Profile packet (feature 0x8100,    |
+    | function 3). Profiles 1-3 live in sectors 1-3.        |
+    \*-----------------------------------------------------*/
+    usb_buf[0x00]           = 0x11;
+    usb_buf[0x01]           = 0xFF;
+    usb_buf[0x02]           = LOGITECH_G815_FEATURE_8100_IDX;
+    usb_buf[0x03]           = LOGITECH_G815_SET_PROFILE;
+    usb_buf[0x04]           = 0x00;
+    usb_buf[0x05]           = profile;
 
     /*-----------------------------------------------------*\
     | Send packet                                           |
