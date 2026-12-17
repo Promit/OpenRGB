@@ -61,6 +61,7 @@ void LogitechG815Controller::SetMode
     (
     unsigned char       mode,
     unsigned short      speed,
+    unsigned char       wave_direction,
     unsigned char       red,
     unsigned char       green,
     unsigned char       blue
@@ -74,8 +75,27 @@ void LogitechG815Controller::SetMode
     \*-----------------------------------------------------*/
     SendOnboardMode(LOGITECH_G815_ONBOARD_MODE_HOST);
     SendSoftwareControl(LOGITECH_G815_SW_CONTROL_EFFECTS_1, LOGITECH_G815_SW_CONTROL_EFFECTS_2);
-    SendMode(LOGITECH_G815_ZONE_MODE_KEYBOARD, mode, speed, red, green, blue);
-    SendMode(LOGITECH_G815_ZONE_MODE_LOGO,     mode, speed, red, green, blue);
+    SendMode(LOGITECH_G815_ZONE_MODE_KEYBOARD, mode, speed, wave_direction, red, green, blue);
+
+    /*-----------------------------------------------------*\
+    | The logo has no wave or ripple. Do what G Hub does:   |
+    | cycle at the same speed during the waves, and show    |
+    | the ripple color as static.                           |
+    \*-----------------------------------------------------*/
+    unsigned char logo_mode = mode;
+
+    if(mode == LOGITECH_G815_MODE_WAVE
+    || mode == LOGITECH_G815_MODE_WAVE_CENTER_OUT
+    || mode == LOGITECH_G815_MODE_WAVE_CENTER_IN)
+    {
+        logo_mode = LOGITECH_G815_MODE_CYCLE;
+    }
+    else if(mode == LOGITECH_G815_MODE_RIPPLE)
+    {
+        logo_mode = LOGITECH_G815_MODE_STATIC;
+    }
+
+    SendMode(LOGITECH_G815_ZONE_MODE_LOGO, logo_mode, speed, wave_direction, red, green, blue);
 }
 
 /*-------------------------------------------------------------------------------------------------*\
@@ -333,6 +353,7 @@ void LogitechG815Controller::SendMode
     unsigned char       zone,
     unsigned char       mode,
     unsigned short      speed,
+    unsigned char       wave_direction,
     unsigned char       red,
     unsigned char       green,
     unsigned char       blue
@@ -347,8 +368,9 @@ void LogitechG815Controller::SendMode
 
     /*-----------------------------------------------------*\
     | Each zone lists its effects in its own order (0x8071  |
-    | function 0). The mode values follow the keyboard      |
-    | zone; the logo zone has cycle before breathing.       |
+    | function 0). Off, static, breathing and cycle follow  |
+    | the keyboard zone; the logo zone has cycle before     |
+    | breathing. The three waves share one keyboard effect. |
     \*-----------------------------------------------------*/
     unsigned char effect = mode;
 
@@ -362,6 +384,16 @@ void LogitechG815Controller::SendMode
         {
             effect = LOGITECH_G815_LOGO_EFFECT_BREATHING;
         }
+    }
+    else if(mode == LOGITECH_G815_MODE_WAVE
+         || mode == LOGITECH_G815_MODE_WAVE_CENTER_OUT
+         || mode == LOGITECH_G815_MODE_WAVE_CENTER_IN)
+    {
+        effect = LOGITECH_G815_KEYBOARD_EFFECT_WAVE;
+    }
+    else if(mode == LOGITECH_G815_MODE_RIPPLE)
+    {
+        effect = LOGITECH_G815_KEYBOARD_EFFECT_RIPPLE;
     }
 
     /*-----------------------------------------------------*\
@@ -379,7 +411,10 @@ void LogitechG815Controller::SendMode
     usb_buf[0x07]           = green;
     usb_buf[0x08]           = blue;
 
-    speed = 100 * speed;
+    /*-----------------------------------------------------*\
+    | Cycle, breathing and wave take a period in ms         |
+    \*-----------------------------------------------------*/
+    unsigned short period = 100 * speed;
 
     if(mode == LOGITECH_G815_MODE_STATIC)
     {
@@ -387,15 +422,42 @@ void LogitechG815Controller::SendMode
     }
     else if(mode == LOGITECH_G815_MODE_CYCLE)
     {
-        usb_buf[0x0B]       = speed >> 8;
-        usb_buf[0x0C]       = speed & 0xFF;
+        usb_buf[0x0B]       = period >> 8;
+        usb_buf[0x0C]       = period & 0xFF;
         usb_buf[0x0D]       = 0x64;
     }
     else if(mode == LOGITECH_G815_MODE_BREATHING)
     {
-        usb_buf[0x09]       = speed >> 8;
-        usb_buf[0x0A]       = speed & 0xFF;
+        usb_buf[0x09]       = period >> 8;
+        usb_buf[0x0A]       = period & 0xFF;
         usb_buf[0x0C]       = 0x64;
+    }
+    else if(effect == LOGITECH_G815_KEYBOARD_EFFECT_WAVE)
+    {
+        if(mode == LOGITECH_G815_MODE_WAVE_CENTER_OUT)
+        {
+            wave_direction  = LOGITECH_G815_WAVE_DIRECTION_CENTER_OUT;
+        }
+        else if(mode == LOGITECH_G815_MODE_WAVE_CENTER_IN)
+        {
+            wave_direction  = LOGITECH_G815_WAVE_DIRECTION_CENTER_IN;
+        }
+
+        /*-------------------------------------------------*\
+        | The wave's period is split: low byte before the   |
+        | direction, high byte after the intensity          |
+        \*-------------------------------------------------*/
+        usb_buf[0x0C]       = period & 0xFF;
+        usb_buf[0x0D]       = wave_direction;
+        usb_buf[0x0E]       = 0x64;
+        usb_buf[0x0F]       = period >> 8;
+    }
+    else if(effect == LOGITECH_G815_KEYBOARD_EFFECT_RIPPLE)
+    {
+        /*-------------------------------------------------*\
+        | Ripple takes a duration, larger is slower         |
+        \*-------------------------------------------------*/
+        usb_buf[0x0B]       = (unsigned char)speed;
     }
 
     usb_buf[0x10]           = 0x01;

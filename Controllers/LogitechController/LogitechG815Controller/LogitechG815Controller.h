@@ -56,12 +56,44 @@ enum
     LOGITECH_G815_MODE_CYCLE                = 0x03,
     LOGITECH_G815_MODE_WAVE                 = 0x04,
     LOGITECH_G815_MODE_DIRECT               = 0x05,
+    LOGITECH_G815_MODE_WAVE_CENTER_OUT      = 0x06,
+    LOGITECH_G815_MODE_WAVE_CENTER_IN       = 0x07,
+    LOGITECH_G815_MODE_RIPPLE               = 0x08,
 };
 
 enum
 {
     LOGITECH_G815_LOGO_EFFECT_CYCLE         = 0x02,
     LOGITECH_G815_LOGO_EFFECT_BREATHING     = 0x03
+};
+
+enum
+{
+    LOGITECH_G815_KEYBOARD_EFFECT_WAVE      = 0x04,
+    LOGITECH_G815_KEYBOARD_EFFECT_RIPPLE    = 0x05
+};
+
+/*---------------------------------------------------------------------------------------------*\
+| Wave directions, named as in G Hub. 04 and 05 look the same as vertical.                      |
+\*---------------------------------------------------------------------------------------------*/
+enum
+{
+    LOGITECH_G815_WAVE_DIRECTION_LEFT_TO_RIGHT  = 0x01,    /* G Hub "Horizontal"                 */
+    LOGITECH_G815_WAVE_DIRECTION_TOP_TO_BOTTOM  = 0x02,    /* G Hub "Vertical"                   */
+    LOGITECH_G815_WAVE_DIRECTION_CENTER_OUT     = 0x03,
+    LOGITECH_G815_WAVE_DIRECTION_RIGHT_TO_LEFT  = 0x06,    /* G Hub "Reverse Horizontal"         */
+    LOGITECH_G815_WAVE_DIRECTION_BOTTOM_TO_TOP  = 0x07,    /* G Hub "Reverse Vertical"           */
+    LOGITECH_G815_WAVE_DIRECTION_CENTER_IN      = 0x08
+};
+
+/*---------------------------------------------------------------------------------------------*\
+| Ripple duration: 0x05 is about 0.5 s, 0x80 about 2.5 s.                                       |
+\*---------------------------------------------------------------------------------------------*/
+enum
+{
+    LOGITECH_G815_RIPPLE_SLOWEST            = 0x80,
+    LOGITECH_G815_RIPPLE_NORMAL             = 0x14,
+    LOGITECH_G815_RIPPLE_FASTEST            = 0x05
 };
 
 enum
@@ -108,6 +140,7 @@ public:
                     (
                     unsigned char       mode,
                     unsigned short      speed,
+                    unsigned char       wave_direction,
                     unsigned char       red,
                     unsigned char       green,
                     unsigned char       blue
@@ -129,6 +162,7 @@ private:
                     unsigned char       zone,
                     unsigned char       mode,
                     unsigned short      speed,
+                    unsigned char       wave_direction,
                     unsigned char       red,
                     unsigned char       green,
                     unsigned char       blue
