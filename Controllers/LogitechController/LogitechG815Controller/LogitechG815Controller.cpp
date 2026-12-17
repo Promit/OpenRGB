@@ -347,20 +347,20 @@ void LogitechG815Controller::SendMode
 
     /*-----------------------------------------------------*\
     | Each zone lists its effects in its own order (0x8071  |
-    | function 0). Zone 0 has cycle before breathing, zone  |
-    | 1 the other way around.                               |
+    | function 0). The mode values follow the keyboard      |
+    | zone; the logo zone has cycle before breathing.       |
     \*-----------------------------------------------------*/
     unsigned char effect = mode;
 
-    if(zone == LOGITECH_G815_ZONE_MODE_KEYBOARD)
+    if(zone == LOGITECH_G815_ZONE_MODE_LOGO)
     {
         if(mode == LOGITECH_G815_MODE_CYCLE)
         {
-            effect = LOGITECH_G815_KEYBOARD_EFFECT_CYCLE;
+            effect = LOGITECH_G815_LOGO_EFFECT_CYCLE;
         }
         else if(mode == LOGITECH_G815_MODE_BREATHING)
         {
-            effect = LOGITECH_G815_KEYBOARD_EFFECT_BREATHING;
+            effect = LOGITECH_G815_LOGO_EFFECT_BREATHING;
         }
     }
 
