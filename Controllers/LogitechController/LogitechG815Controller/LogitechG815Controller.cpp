@@ -67,13 +67,15 @@ void LogitechG815Controller::SetMode
     )
 {
     /*-----------------------------------------------------*\
-    | In onboard mode the stored profile owns the lighting  |
-    | and effects sent from the host are ignored            |
+    | The keyboard only shows effects sent from the host    |
+    | in host mode with software control set to 03 05, the  |
+    | value G Hub uses. Without either it accepts them and  |
+    | stays dark.                                           |
     \*-----------------------------------------------------*/
     SendOnboardMode(LOGITECH_G815_ONBOARD_MODE_HOST);
+    SendSoftwareControl(LOGITECH_G815_SW_CONTROL_EFFECTS_1, LOGITECH_G815_SW_CONTROL_EFFECTS_2);
     SendMode(LOGITECH_G815_ZONE_MODE_KEYBOARD, mode, speed, red, green, blue);
     SendMode(LOGITECH_G815_ZONE_MODE_LOGO,     mode, speed, red, green, blue);
-    SendCommit();
 }
 
 /*-------------------------------------------------------------------------------------------------*\
@@ -107,6 +109,12 @@ void LogitechG815Controller::SendCommit()
 void LogitechG815Controller::InitializeDirect()
 {
     unsigned char usb_buf[20];
+
+    /*-----------------------------------------------------*\
+    | Undo the software control setting the effect modes    |
+    | use, so Direct runs the way it always has             |
+    \*-----------------------------------------------------*/
+    SendSoftwareControl(0x00, 0x00);
 
     /*-----------------------------------------------------*\
     | Zero out buffer                                       |
@@ -278,6 +286,40 @@ void LogitechG815Controller::SendOnboardMode
     usb_buf[0x02]           = LOGITECH_G815_FEATURE_8100_IDX;
     usb_buf[0x03]           = LOGITECH_G815_SET_ONBOARD_MODE;
     usb_buf[0x04]           = onboard_mode;
+
+    /*-----------------------------------------------------*\
+    | Send packet                                           |
+    \*-----------------------------------------------------*/
+    hid_write(dev_pkt_0x11, usb_buf, 20);
+    hid_read_timeout(dev_pkt_0x11, usb_buf, 20, LOGITECH_READ_TIMEOUT);
+}
+
+void LogitechG815Controller::SendSoftwareControl
+    (
+    unsigned char       control,
+    unsigned char       flags
+    )
+{
+    unsigned char usb_buf[20];
+
+    /*-----------------------------------------------------*\
+    | Zero out buffer                                       |
+    \*-----------------------------------------------------*/
+    memset(usb_buf, 0x00, sizeof(usb_buf));
+
+    /*-----------------------------------------------------*\
+    | Set up Software Control packet (feature 0x8071,       |
+    | function 5). Byte 4 = 1 sets the value; the meaning   |
+    | of the two value bytes is not known, they are copied  |
+    | from G Hub.                                           |
+    \*-----------------------------------------------------*/
+    usb_buf[0x00]           = 0x11;
+    usb_buf[0x01]           = 0xFF;
+    usb_buf[0x02]           = LOGITECH_G815_FEATURE_8071_IDX;
+    usb_buf[0x03]           = LOGITECH_G815_SET_SW_CONTROL;
+    usb_buf[0x04]           = 0x01;
+    usb_buf[0x05]           = control;
+    usb_buf[0x06]           = flags;
 
     /*-----------------------------------------------------*\
     | Send packet                                           |
