@@ -17,6 +17,8 @@
 
 #define LOGITECH_G815_COMMIT_BYTE       0x7F
 #define LOGITECH_READ_TIMEOUT           300     //Timeout in ms
+#define LOGITECH_G815_FEATURE_8071_IDX  0x0F    //Index of RGB effects feature 0x8071
+#define LOGITECH_G815_SET_EFFECT        0x1E    //0x8071 function 1, set zone effect
 
 enum
 {
@@ -49,6 +51,12 @@ enum
     LOGITECH_G815_MODE_CYCLE                = 0x03,
     LOGITECH_G815_MODE_WAVE                 = 0x04,
     LOGITECH_G815_MODE_DIRECT               = 0x05,
+};
+
+enum
+{
+    LOGITECH_G815_LOGO_MODE_CYCLE           = 0x02,
+    LOGITECH_G815_LOGO_MODE_BREATHING       = 0x03
 };
 
 /*---------------------------------------------------------------------------------------------*\

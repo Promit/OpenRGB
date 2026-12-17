@@ -270,15 +270,33 @@ void LogitechG815Controller::SendMode
     memset(usb_buf, 0x00, sizeof(usb_buf));
 
     /*-----------------------------------------------------*\
-    | Set up Lighting Control packet                        |
+    | The logo zone numbers its effects differently: cycle  |
+    | and breathing are swapped                             |
+    \*-----------------------------------------------------*/
+    unsigned char effect = mode;
+
+    if(zone == LOGITECH_G815_ZONE_MODE_LOGO)
+    {
+        if(mode == LOGITECH_G815_MODE_CYCLE)
+        {
+            effect = LOGITECH_G815_LOGO_MODE_CYCLE;
+        }
+        else if(mode == LOGITECH_G815_MODE_BREATHING)
+        {
+            effect = LOGITECH_G815_LOGO_MODE_BREATHING;
+        }
+    }
+
+    /*-----------------------------------------------------*\
+    | Set up Set Effect packet (feature 0x8071, function 1) |
     \*-----------------------------------------------------*/
     usb_buf[0x00]           = 0x11;
     usb_buf[0x01]           = 0xFF;
-    usb_buf[0x02]           = 0x0D;
-    usb_buf[0x03]           = 0x3D; //TODO: Check if it is the correct value for G815
+    usb_buf[0x02]           = LOGITECH_G815_FEATURE_8071_IDX;
+    usb_buf[0x03]           = LOGITECH_G815_SET_EFFECT;
     usb_buf[0x04]           = zone;
 
-    usb_buf[0x05]           = mode;
+    usb_buf[0x05]           = effect;
 
     usb_buf[0x06]           = red;
     usb_buf[0x07]           = green;
@@ -286,7 +304,11 @@ void LogitechG815Controller::SendMode
 
     speed = 100 * speed;
 
-    if(mode == LOGITECH_G815_MODE_CYCLE)
+    if(mode == LOGITECH_G815_MODE_STATIC)
+    {
+        usb_buf[0x09]       = 0x02;
+    }
+    else if(mode == LOGITECH_G815_MODE_CYCLE)
     {
         usb_buf[0x0B]       = speed >> 8;
         usb_buf[0x0C]       = speed & 0xFF;
@@ -298,14 +320,12 @@ void LogitechG815Controller::SendMode
         usb_buf[0x0A]       = speed & 0xFF;
         usb_buf[0x0C]       = 0x64;
     }
-    else
-    {
-        return;
-    }
+
+    usb_buf[0x10]           = 0x01;
 
     /*-----------------------------------------------------*\
     | Send packet                                           |
     \*-----------------------------------------------------*/
     hid_write(dev_pkt_0x11, usb_buf, 20);
-    hid_read(dev_pkt_0x11, usb_buf, 20);
+    hid_read_timeout(dev_pkt_0x11, usb_buf, 20, LOGITECH_READ_TIMEOUT);
 }
