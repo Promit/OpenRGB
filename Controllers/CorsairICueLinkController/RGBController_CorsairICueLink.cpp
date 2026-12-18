@@ -11,6 +11,8 @@
 |   SPDX-License-Identifier: GPL-2.0-or-later               |
 \*---------------------------------------------------------*/
 
+#include <cmath>
+#include <map>
 #include "CorsairICueLinkProtocol.h"
 #include "RGBController_CorsairICueLink.h"
 
@@ -63,8 +65,99 @@ RGBController_CorsairICueLink::~RGBController_CorsairICueLink()
     delete controller;
 }
 
+/*---------------------------------------------------------*\
+| A zone for one endpoint: a matrix of its LED rings when   |
+| its layout is known (one ring segment each, faces side by |
+| side), otherwise a line                                   |
+\*---------------------------------------------------------*/
+static zone MakeEndpointZone(const CorsairICueLinkDevice* device, const std::string& name)
+{
+    zone new_zone;
+    new_zone.name       = name;
+    new_zone.type       = ZONE_TYPE_LINEAR;
+    new_zone.leds_min   = device->led_channels;
+    new_zone.leds_max   = new_zone.leds_min;
+    new_zone.leds_count = new_zone.leds_min;
+
+    const CorsairICueLinkLayout* layout = device->layout;
+
+    if(layout == nullptr)
+    {
+        return(new_zone);
+    }
+
+    unsigned int layout_leds = 0;
+
+    for(std::size_t ring_idx = 0; ring_idx < layout->ring_count; ring_idx++)
+    {
+        layout_leds += layout->rings[ring_idx].leds;
+    }
+
+    if(layout_leds != new_zone.leds_count)
+    {
+        return(new_zone);
+    }
+
+    /*-----------------------------------------------------*\
+    | Faces sit side by side, one empty column apart        |
+    \*-----------------------------------------------------*/
+    unsigned int grid   = layout->grid;
+    unsigned int width  = (grid * layout->faces) + (layout->faces - 1);
+    unsigned int height = grid;
+
+    new_zone.type = ZONE_TYPE_MATRIX;
+    new_zone.matrix_map.Set(height, width, NULL);
+
+    for(std::size_t i = 0; i < new_zone.matrix_map.map.size(); i++)
+    {
+        new_zone.matrix_map.map[i] = 0xFFFFFFFF;
+    }
+
+    const float  pi        = 3.14159265f;
+    unsigned int led_idx   = 0;
+    float        center    = (float)(grid / 2);
+
+    for(std::size_t ring_idx = 0; ring_idx < layout->ring_count; ring_idx++)
+    {
+        const CorsairICueLinkRing& ring = layout->rings[ring_idx];
+
+        segment new_segment;
+        new_segment.name        = ring.name;
+        new_segment.type        = ZONE_TYPE_LINEAR_LOOP;
+        new_segment.start_idx   = led_idx;
+        new_segment.leds_count  = ring.leds;
+        new_zone.segments.push_back(new_segment);
+
+        unsigned int face_x = ring.face * (grid + 1);
+
+        for(unsigned int ring_led = 0; ring_led < ring.leds; ring_led++)
+        {
+            float angle = (ring.start_clock * 30.0f + (360.0f * ring_led) / ring.leds) * pi / 180.0f;
+            int   x     = (int)std::lround(center + ring.radius * std::sin(angle));
+            int   y     = (int)std::lround(center - ring.radius * std::cos(angle));
+
+            new_zone.matrix_map.map[(y * width) + face_x + x] = led_idx;
+            led_idx++;
+        }
+    }
+
+    return(new_zone);
+}
+
 void RGBController_CorsairICueLink::SetupZones()
 {
+    /*-----------------------------------------------------*\
+    | Number zones of a model that appears more than once,  |
+    | in chain order, so each can be told apart             |
+    \*-----------------------------------------------------*/
+    std::map<std::string, unsigned int> model_count;
+    std::map<std::string, unsigned int> model_seen;
+
+    for(std::size_t zone_idx = 0; zone_idx < controller->GetEndpoints().size(); zone_idx++)
+    {
+        model_count[controller->GetEndpoints()[zone_idx]->display_name]++;
+    }
+
     for(std::size_t zone_idx = 0; zone_idx < controller->GetEndpoints().size(); zone_idx++)
     {
         if(controller->GetEndpoints()[zone_idx]->type == 0x06)
@@ -75,12 +168,14 @@ void RGBController_CorsairICueLink::SetupZones()
             continue;
         }
 
-        zone new_zone;
-        new_zone.name       = controller->GetEndpoints()[zone_idx]->display_name;
-        new_zone.type       = ZONE_TYPE_LINEAR;
-        new_zone.leds_min   = controller->GetEndpoints()[zone_idx]->led_channels;
-        new_zone.leds_max   = new_zone.leds_min;
-        new_zone.leds_count = new_zone.leds_min;
+        std::string zone_name = controller->GetEndpoints()[zone_idx]->display_name;
+
+        if(model_count[zone_name] > 1)
+        {
+            zone_name += " " + std::to_string(++model_seen[zone_name]);
+        }
+
+        zone new_zone = MakeEndpointZone(controller->GetEndpoints()[zone_idx], zone_name);
         zones.push_back(new_zone);
 
         if(controller->GetEndpoints()[zone_idx]->type == 0x07 || controller->GetEndpoints()[zone_idx]->type == 0x11)
@@ -92,12 +187,7 @@ void RGBController_CorsairICueLink::SetupZones()
             {
                 if(controller->GetEndpoints()[lcd_idx]->type == 0x06)
                 {
-                    zone lcd_zone;
-                    lcd_zone.name       = controller->GetEndpoints()[lcd_idx]->display_name;
-                    lcd_zone.type       = ZONE_TYPE_LINEAR;
-                    lcd_zone.leds_min   = controller->GetEndpoints()[lcd_idx]->led_channels;
-                    lcd_zone.leds_max   = lcd_zone.leds_min;
-                    lcd_zone.leds_count = lcd_zone.leds_min;
+                    zone lcd_zone = MakeEndpointZone(controller->GetEndpoints()[lcd_idx], controller->GetEndpoints()[lcd_idx]->display_name);
 
                     zones.push_back(lcd_zone);
 

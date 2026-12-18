@@ -17,6 +17,7 @@
 #include "CorsairDeviceGuard.h"
 #include "CorsairICueLinkController.h"
 #include "CorsairICueLinkProtocol.h"
+#include "StringUtils.h"
 
 using namespace std::chrono_literals;
 
@@ -27,6 +28,17 @@ CorsairICueLinkController::CorsairICueLinkController(hid_device* dev_handle, con
     this->name              = name;
 
     guard_manager_ptr       = new DeviceGuardManager(new CorsairDeviceGuard());
+
+    /*-----------------------------------------------------*\
+    | The hub's own USB serial number, so the device keeps  |
+    | its identity when devices are added to the chain      |
+    \*-----------------------------------------------------*/
+    wchar_t serial_string[128];
+
+    if(hid_get_serial_number_string(dev, serial_string, 128) == 0)
+    {
+        serial = StringUtils::wstring_to_string(serial_string);
+    }
 
     GetControllerFirmware();        // Firmware
     SetControllerSoftwareMode();    // Software mode
@@ -88,10 +100,9 @@ void CorsairICueLinkController::GetControllerDevices()
         }
 
         /*-------------------------------------------------*\
-        | Extract endpoint metadata and ID from data        |
+        | Extract endpoint metadata from data               |
         \*-------------------------------------------------*/
         std::vector<unsigned char> endpoint_metadata    = std::vector<unsigned char>(index.begin() + pos, index.begin() + pos + 8);
-        std::vector<unsigned char> endpoint_id          = std::vector<unsigned char>(index.begin() + pos + 8, index.begin() + pos + 8 + device_id_length);
 
         /*-------------------------------------------------*\
         | Get device information for this endpoint          |
@@ -122,13 +133,6 @@ void CorsairICueLinkController::GetControllerDevices()
             pos += 8 + device_id_length;
             continue;
         }
-
-        /*-------------------------------------------------*\
-        | Append this endpoint's serial number to the       |
-        | device's serial number string                     |
-        \*-------------------------------------------------*/
-        std::string endpoint_id_str(endpoint_id.begin(), endpoint_id.end());
-        serial += "\r\n" + endpoint_id_str; // Why do we need endpoint IDs when colors are managed via endpoint channel IDs ?
 
         /*-------------------------------------------------*\
         | Add endpoint device to list                       |
