@@ -988,8 +988,14 @@ RGBController_LogitechHIDPP20::RGBController_LogitechHIDPP20(LogitechHIDPP20Cont
     }
 
     /*-----------------------------------------------------*\
-    | Off mode: always available                            |
+    | Off mode: always available on a device with lighting. |
+    | A settings-only device (MX518) gets no modes at all:  |
+    | setting one would claim software control and switch  |
+    | the device to host mode behind the user's back.       |
     \*-----------------------------------------------------*/
+    settings_only = !controller->HasLighting();
+
+    if(!settings_only)
     {
         mode Off;
         Off.name       = "Off";
@@ -2181,6 +2187,11 @@ void RGBController_LogitechHIDPP20::SetupZones8080()
 
 void RGBController_LogitechHIDPP20::DeviceUpdateLEDs()
 {
+    if(settings_only)
+    {
+        return;
+    }
+
     /*-----------------------------------------------------*\
     | Don't paint while the controller is                   |
     | rediscovering its map: has_perkey and the             |
@@ -3012,6 +3023,11 @@ void RGBController_LogitechHIDPP20::DeviceUpdateSingleLED(int /*led*/)
 
 void RGBController_LogitechHIDPP20::DeviceUpdateMode()
 {
+    if(settings_only)
+    {
+        return;
+    }
+
     std::lock_guard<std::recursive_mutex> frame_guard(controller->TransactionMutex());
 
     if(!controller->IsOnline())
@@ -3305,6 +3321,11 @@ void RGBController_LogitechHIDPP20::DeviceUpdateMode()
 
 void RGBController_LogitechHIDPP20::DeviceSaveMode()
 {
+    if(settings_only)
+    {
+        return;
+    }
+
     std::lock_guard<std::recursive_mutex> frame_guard(controller->TransactionMutex());
 
     /*-----------------------------------------------------*\
@@ -3333,6 +3354,11 @@ void RGBController_LogitechHIDPP20::DeviceSaveMode()
 
 bool RGBController_LogitechHIDPP20::ReapplyActiveMode()
 {
+    if(settings_only)
+    {
+        return true;
+    }
+
     std::lock_guard<std::recursive_mutex> frame_guard(controller->TransactionMutex());
 
     /*-----------------------------------------------------*\

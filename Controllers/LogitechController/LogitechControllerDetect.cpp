@@ -1316,7 +1316,7 @@ static RGBController_LogitechHIDPP20* HIDPP20BuildController(const HIDPP20BuildT
         | That keeps an excluded or untouched mouse from    |
         | being written to when its controller is deleted.  |
         \*-------------------------------------------------*/
-        if(caps.has_zone_effects || caps.has_perkey)
+        if(controller->HasLighting())
         {
             controller->Initialize();
         }

@@ -748,6 +748,11 @@ public:
     | refresh the cached value from it. All take the        |
     | transaction mutex.                                    |
     \*-----------------------------------------------------*/
+    bool                            HasLighting() const
+                                    {
+                                        return caps.has_zone_effects || caps.has_perkey
+                                            || caps.has_perkey_8080  || caps.is_headset_rgb_hostmode;
+                                    }
     bool                            DiscoverPointerSettings();
     const HIDPP20PointerSettings&   GetPointerSettings() const { return pointer; }
     uint16_t                        SnapDpi(uint16_t dpi) const;
