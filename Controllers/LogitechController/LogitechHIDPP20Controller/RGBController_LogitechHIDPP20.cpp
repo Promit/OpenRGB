@@ -1348,6 +1348,8 @@ RGBController_LogitechHIDPP20::RGBController_LogitechHIDPP20(LogitechHIDPP20Cont
 
     SetupZones();
 
+    InitPointerConfiguration();
+
     /*-----------------------------------------------------*\
     | Register repaint callback and start power             |
     | manager. The callback triggers                        |

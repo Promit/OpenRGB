@@ -3749,6 +3749,17 @@ bool LogitechHIDPP20Controller::Probe()
             return true;
         }
 
+        /*-------------------------------------------------*\
+        | No lighting, but DPI or report rate to offer      |
+        | (MX518). The builder reads those next.            |
+        \*-------------------------------------------------*/
+        if(GetFeatureIndex(HIDPP20_FEAT_ADJUSTABLE_DPI) != 0
+        || GetFeatureIndex(HIDPP20_FEAT_REPORT_RATE)   != 0)
+        {
+            LOG_DEBUG("%s %s: keeping it for its pointer settings", LOG_TAG, caps.device_name.c_str());
+            return true;
+        }
+
         return false;
     }
 

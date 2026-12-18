@@ -1299,9 +1299,27 @@ static RGBController_LogitechHIDPP20* HIDPP20BuildController(const HIDPP20BuildT
 
     const HIDPP20DeviceCapabilities& caps = controller->GetCapabilities();
 
-    if(caps.has_zone_effects || caps.has_perkey)
+    /*-----------------------------------------------------*\
+    | DPI / report rate / onboard mode. Read-only; a device |
+    | with these and no lighting (MX518) still gets a       |
+    | controller, carrying only its settings.               |
+    \*-----------------------------------------------------*/
+    bool has_pointer_settings = controller->DiscoverPointerSettings();
+
+    if(caps.has_zone_effects || caps.has_perkey || has_pointer_settings)
     {
-        controller->Initialize();
+        /*-------------------------------------------------*\
+        | Initialize arms Shutdown, which hands the device  |
+        | back to firmware. A settings-only device has      |
+        | nothing to hand back until the user switches it   |
+        | to software control; SetOnboardMode arms it then. |
+        | That keeps an excluded or untouched mouse from    |
+        | being written to when its controller is deleted.  |
+        \*-------------------------------------------------*/
+        if(caps.has_zone_effects || caps.has_perkey)
+        {
+            controller->Initialize();
+        }
 
         RGBController_LogitechHIDPP20* rgb_controller = new RGBController_LogitechHIDPP20(controller, [device_id](){HIDPP20UnclaimDevice(device_id);});
 
