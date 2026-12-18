@@ -269,8 +269,11 @@ OpenRGBDynamicSettingsWidget::OpenRGBDynamicSettingsWidget(std::string key, nloh
                         value                               = JsonUtils::JsonGetInt(settings, key);
                     }
 
+                    int             step                    = JsonUtils::JsonGetInt(schema, "multipleOf", 1);
+
                     right_widget                            = (QWidget*)new QSpinBox();
                     ((QSpinBox*)right_widget)->setRange(minimum, maximum);
+                    ((QSpinBox*)right_widget)->setSingleStep(step > 0 ? step : 1);
                     ((QSpinBox*)right_widget)->setValue(value);
 
                     QObject::connect((QSpinBox*)right_widget, qOverload<int>(&QSpinBox::valueChanged), this, &OpenRGBDynamicSettingsWidget::OnSettingChanged);

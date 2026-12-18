@@ -48,6 +48,8 @@
 #define HIDPP20_FEAT_HEADSET_RGB_HOSTMODE     0x0620
 #define HIDPP20_FEAT_CENTURION_DEVICE_INFO   0x0100
 #define HIDPP20_FEAT_CENTURION_DEVICE_NAME   0x0101
+#define HIDPP20_FEAT_ADJUSTABLE_DPI           0x2201
+#define HIDPP20_FEAT_REPORT_RATE              0x8060
 #define HIDPP20_FEAT_UNIFIED_BATTERY          0x1004
 #define HIDPP20_FEAT_WIRELESS_STATUS          0x1D4B
 
@@ -143,6 +145,21 @@
 #define FN_8100_GET_ONBOARD_MODE            0x20
 
 /*---------------------------------------------------------*\
+| Feature 0x2201 Adjustable DPI functions                   |
+\*---------------------------------------------------------*/
+#define FN_2201_GET_SENSOR_COUNT            0x00
+#define FN_2201_GET_SENSOR_DPI_LIST         0x10
+#define FN_2201_GET_SENSOR_DPI              0x20
+#define FN_2201_SET_SENSOR_DPI              0x30
+
+/*---------------------------------------------------------*\
+| Feature 0x8060 Report Rate functions                      |
+\*---------------------------------------------------------*/
+#define FN_8060_GET_REPORT_RATE_LIST        0x00
+#define FN_8060_GET_REPORT_RATE             0x10
+#define FN_8060_SET_REPORT_RATE             0x20
+
+/*---------------------------------------------------------*\
 | Feature 0x8101 functions                                  |
 \*---------------------------------------------------------*/
 #define FN_8101_GET_SET_MODE                0x60
@@ -231,6 +248,39 @@ struct HIDPP20PendingClaimCmd
     uint8_t     func;
     uint8_t     data[20];
     size_t      len;
+};
+
+/*---------------------------------------------------------*\
+| Pointer settings: sensor DPI (0x2201), report rate        |
+| (0x8060) and onboard/host mode (0x8100). Read by          |
+| DiscoverPointerSettings, which changes nothing.           |
+|                                                           |
+| A DPI range is one run of the 0x2201 list: low value,     |
+| hyphen step, high value. A plain list value is a run      |
+| with step 0.                                              |
+\*---------------------------------------------------------*/
+struct HIDPP20DpiRun
+{
+    uint16_t    low;
+    uint16_t    high;
+    uint16_t    step;
+};
+
+struct HIDPP20PointerSettings
+{
+    bool                        has_dpi             = false;
+    std::vector<HIDPP20DpiRun>  dpi_runs;
+    uint16_t                    dpi_current         = 0;
+    uint16_t                    dpi_default         = 0;
+
+    bool                        has_report_rate     = false;
+    std::vector<uint8_t>        report_rates_ms;        /* supported intervals, fastest first */
+    uint8_t                     report_rate_ms      = 0;
+
+    bool                        has_onboard_mode    = false;
+    bool                        onboard_mode        = true;  /* false = host (software) mode */
+
+    bool Any() const { return has_dpi || has_report_rate; }
 };
 
 /*---------------------------------------------------------*\
@@ -693,6 +743,20 @@ public:
     uint32_t        GetInitGeneration() const;
 
     /*-----------------------------------------------------*\
+    | Pointer settings (LogitechHIDPP20PointerSettings.cpp) |
+    | Discover reads only. The setters write the device and |
+    | refresh the cached value from it. All take the        |
+    | transaction mutex.                                    |
+    \*-----------------------------------------------------*/
+    bool                            DiscoverPointerSettings();
+    const HIDPP20PointerSettings&   GetPointerSettings() const { return pointer; }
+    uint16_t                        SnapDpi(uint16_t dpi) const;
+    bool                            SetSensorDpi(uint16_t dpi);
+    bool                            SetReportRateMs(uint8_t interval_ms);
+    bool                            SetOnboardMode(bool onboard);
+    void                            RefreshPointerSettings();
+
+    /*-----------------------------------------------------*\
     | Sender thread: SubmitPerKeyFrame stores a snapshot,   |
     | replacing any unsent one, and returns; the sender     |
     | sends at the pace the link sustains. The effect       |
@@ -878,6 +942,7 @@ private:
     std::atomic<bool>           teardown_pending;
 
     std::recursive_mutex        transaction_mutex;  /* one wire transaction at a time, see TransactionMutex() */
+    HIDPP20PointerSettings      pointer;            /* DPI / report rate / onboard mode, see DiscoverPointerSettings() */
 
     bool                        wireless;
     std::shared_ptr<std::mutex> mutex;

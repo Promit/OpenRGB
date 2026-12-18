@@ -31,10 +31,20 @@ public:
 
     bool        ReapplyActiveMode();
 
+    /*-----------------------------------------------------*\
+    | Pointer settings (DPI, report rate, onboard mode) as  |
+    | device-specific configuration. See                    |
+    | RGBController_LogitechHIDPP20PointerSettings.cpp.     |
+    \*-----------------------------------------------------*/
+    void        DeviceUpdateDeviceSpecificConfiguration() override;
+
     LogitechHIDPP20Controller*  GetController() const   { return controller; }
 
 private:
     LogitechHIDPP20Controller*    controller;
+
+    void                        InitPointerConfiguration();
+    void                        StorePointerValues();
 
     /*-----------------------------------------------------*\
     | Repaint callback handler. Registered with             |
