@@ -988,14 +988,16 @@ RGBController_LogitechHIDPP20::RGBController_LogitechHIDPP20(LogitechHIDPP20Cont
     }
 
     /*-----------------------------------------------------*\
-    | Off mode: always available on a device with lighting. |
-    | A settings-only device (MX518) gets no modes at all:  |
-    | setting one would claim software control and switch  |
-    | the device to host mode behind the user's back.       |
+    | Off mode: always available. A settings-only device    |
+    | (MX518) keeps it too, since the device page crashes   |
+    | on a controller with no modes, but on such a device   |
+    | every lighting entry point returns without touching   |
+    | it: setting a mode would otherwise claim software     |
+    | control and switch the device to host mode behind     |
+    | the user's back.                                      |
     \*-----------------------------------------------------*/
     settings_only = !controller->HasLighting();
 
-    if(!settings_only)
     {
         mode Off;
         Off.name       = "Off";

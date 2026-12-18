@@ -44,9 +44,9 @@ private:
     LogitechHIDPP20Controller*    controller;
 
     /*-----------------------------------------------------*\
-    | No lighting, only pointer settings: no modes, and     |
-    | every lighting entry point returns without touching  |
-    | the device.                                           |
+    | No lighting, only pointer settings: just the inert   |
+    | Off mode, and every lighting entry point returns     |
+    | without touching the device.                          |
     \*-----------------------------------------------------*/
     bool                        settings_only = false;
 
