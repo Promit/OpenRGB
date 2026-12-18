@@ -1410,7 +1410,6 @@ void RGBController_LogitechHIDPP20::OnRepaintRequest()
 
 RGBController_LogitechHIDPP20::~RGBController_LogitechHIDPP20()
 {
-    StopPointerPoll();
     controller->StopPowerManager();
 
     if(shutdown_callback)
