@@ -43,6 +43,13 @@ public:
 private:
     LogitechHIDPP20Controller*    controller;
 
+    /*-----------------------------------------------------*\
+    | No lighting, only pointer settings: no modes, and     |
+    | every lighting entry point returns without touching  |
+    | the device.                                           |
+    \*-----------------------------------------------------*/
+    bool                        settings_only = false;
+
     void                        InitPointerConfiguration();
     void                        StorePointerValues();
 
