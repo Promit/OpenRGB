@@ -140,7 +140,7 @@ RGBController_EVGAGPUv3::RGBController_EVGAGPUv3(EVGAGPUv3Controller* controller
     Star.speed_min              = EVGA_GPU_V3_SPEED_STAR_SLOWEST;
     Star.speed                  = EVGA_GPU_V3_SPEED_STAR_NORMAL;
     Star.speed_max              = EVGA_GPU_V3_SPEED_STAR_FASTEST;
-    Star.color_mode             = MODE_COLORS_NONE;
+    Star.color_mode             = MODE_COLORS_RANDOM;
     Star.brightness_min         = EVGA_GPU_V3_BRIGHTNESS_MIN;
     Star.brightness             = EVGA_GPU_V3_BRIGHTNESS_DEFAULT;
     Star.brightness_max         = EVGA_GPU_V3_BRIGHTNESS_MAX;
