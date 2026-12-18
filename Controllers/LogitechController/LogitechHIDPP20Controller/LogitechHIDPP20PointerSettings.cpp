@@ -285,6 +285,13 @@ bool LogitechHIDPP20Controller::SetOnboardMode(bool onboard)
 /*---------------------------------------------------------*\
 | Re-read the live values, keeping the discovered ranges.   |
 \*---------------------------------------------------------*/
+HIDPP20PointerSettings LogitechHIDPP20Controller::PointerSnapshot()
+{
+    std::lock_guard<std::recursive_mutex> lock(transaction_mutex);
+
+    return pointer;
+}
+
 void LogitechHIDPP20Controller::RefreshPointerSettings()
 {
     std::lock_guard<std::recursive_mutex> lock(transaction_mutex);

@@ -24,6 +24,8 @@
 #include "RGBController_LogitechHIDPP20.h"
 #include "LogManager.h"
 
+#include <chrono>
+
 using json = nlohmann::json;
 
 static const char* CONTROL_ONBOARD  = "Onboard profile";
@@ -142,7 +144,8 @@ void RGBController_LogitechHIDPP20::InitPointerConfiguration()
     configuration = settings.dump();
     flags        |= CONTROLLER_FLAG_MANUALLY_CONFIGURABLE_DEVICE_SPECIFIC;
 
-    StorePointerValues();
+    StorePointerValues(controller->PointerSnapshot());
+    StartPointerPoll();
 }
 
 /*---------------------------------------------------------*\
@@ -150,10 +153,9 @@ void RGBController_LogitechHIDPP20::InitPointerConfiguration()
 | the editor and clients see the truth, including any       |
 | change the device refused.                                |
 \*---------------------------------------------------------*/
-void RGBController_LogitechHIDPP20::StorePointerValues()
+void RGBController_LogitechHIDPP20::StorePointerValues(const HIDPP20PointerSettings& pointer)
 {
-    const HIDPP20DeviceCapabilities& caps    = controller->GetCapabilities();
-    const HIDPP20PointerSettings&    pointer = controller->GetPointerSettings();
+    const HIDPP20DeviceCapabilities& caps = controller->GetCapabilities();
 
     json settings;
 
@@ -253,5 +255,103 @@ void RGBController_LogitechHIDPP20::DeviceUpdateDeviceSpecificConfiguration()
         }
     }
 
-    StorePointerValues();
+    StorePointerValues(controller->PointerSnapshot());
+}
+
+/*---------------------------------------------------------*\
+| Pointer settings poll                                     |
+|                                                           |
+| Rereads DPI, report rate and mode every 2 s, or every 5 s |
+| on a device with lighting, to leave its frames room.      |
+| The HID++ reads happen without AccessMutex, so clients    |
+| aren't held up; only a change takes it, to rewrite the    |
+| configuration, and then signals clients, which get the    |
+| new device description. Skipped while the device is       |
+| offline or asleep, so a wireless device isn't kept awake. |
+\*---------------------------------------------------------*/
+static const std::chrono::milliseconds POINTER_POLL_INTERVAL(2000);
+static const std::chrono::milliseconds POINTER_POLL_INTERVAL_LIGHTING(5000);
+
+static bool PointerValuesDiffer(const HIDPP20PointerSettings& a, const HIDPP20PointerSettings& b)
+{
+    return (a.dpi_current    != b.dpi_current)
+        || (a.report_rate_ms != b.report_rate_ms)
+        || (a.onboard_mode   != b.onboard_mode);
+}
+
+void RGBController_LogitechHIDPP20::StartPointerPoll()
+{
+    if(pointer_poll_thread != nullptr)
+    {
+        return;
+    }
+
+    pointer_poll_running = true;
+    pointer_poll_thread  = new std::thread(&RGBController_LogitechHIDPP20::PointerPollThread, this);
+}
+
+void RGBController_LogitechHIDPP20::StopPointerPoll()
+{
+    if(pointer_poll_thread == nullptr)
+    {
+        return;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(pointer_poll_mutex);
+        pointer_poll_running = false;
+    }
+    pointer_poll_cv.notify_all();
+
+    pointer_poll_thread->join();
+    delete pointer_poll_thread;
+    pointer_poll_thread = nullptr;
+}
+
+void RGBController_LogitechHIDPP20::PointerPollThread()
+{
+    HIDPP20PointerSettings    last     = controller->PointerSnapshot();
+    std::chrono::milliseconds interval = settings_only ? POINTER_POLL_INTERVAL : POINTER_POLL_INTERVAL_LIGHTING;
+
+    while(true)
+    {
+        {
+            std::unique_lock<std::mutex> lock(pointer_poll_mutex);
+
+            pointer_poll_cv.wait_for(lock, interval, [this] { return !pointer_poll_running.load(); });
+
+            if(!pointer_poll_running)
+            {
+                return;
+            }
+        }
+
+        if(!controller->IsOnline()
+        || controller->GetPowerState() == HIDPP20_POWER_SLEEPING
+        || controller->DiscoveryInProgress())
+        {
+            continue;
+        }
+
+        controller->RefreshPointerSettings();
+
+        HIDPP20PointerSettings now = controller->PointerSnapshot();
+
+        if(!PointerValuesDiffer(now, last))
+        {
+            continue;
+        }
+
+        LOG_DEBUG("[%s] Pointer settings changed on the device: dpi %u -> %u, rate %u -> %u ms, onboard %d -> %d",
+                  name.c_str(), last.dpi_current, now.dpi_current, last.report_rate_ms, now.report_rate_ms,
+                  (int)last.onboard_mode, (int)now.onboard_mode);
+
+        last = now;
+
+        AccessMutex.lock();
+        StorePointerValues(now);
+        AccessMutex.unlock();
+
+        SignalUpdate(RGBCONTROLLER_UPDATE_REASON_SETDEVICESPECIFICCONFIGURATION);
+    }
 }

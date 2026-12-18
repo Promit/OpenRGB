@@ -51,7 +51,22 @@ private:
     bool                        settings_only = false;
 
     void                        InitPointerConfiguration();
-    void                        StorePointerValues();
+    void                        StorePointerValues(const HIDPP20PointerSettings& pointer);
+
+    /*-----------------------------------------------------*\
+    | Pointer settings poll. The device's own buttons can   |
+    | change DPI (and the profile the rate) without telling |
+    | us, so a thread rereads the settings every couple of  |
+    | seconds and signals clients when they changed.        |
+    \*-----------------------------------------------------*/
+    std::thread*                pointer_poll_thread  = nullptr;
+    std::atomic<bool>           pointer_poll_running { false };
+    std::mutex                  pointer_poll_mutex;
+    std::condition_variable     pointer_poll_cv;
+
+    void                        StartPointerPoll();
+    void                        StopPointerPoll();
+    void                        PointerPollThread();
 
     /*-----------------------------------------------------*\
     | Repaint callback handler. Registered with             |
