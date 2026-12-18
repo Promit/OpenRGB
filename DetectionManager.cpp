@@ -461,11 +461,76 @@ void DetectionManager::RegisterI2CBus(i2c_smbus_interface *bus)
 }
 
 /*---------------------------------------------------------*\
+| Excluded devices                                          |
+|                                                           |
+|   A device listed under "excluded_devices" in the         |
+|   Detectors settings is not registered: it is deleted as  |
+|   soon as it is detected, so OpenRGB does not control it  |
+|   and other software can use it.  Unlike the per-detector |
+|   switches, this applies to one device rather than every  |
+|   device a detector finds.  Each entry is an object with  |
+|   "name" and either "serial" or, for devices without a    |
+|   serial number, "location":                              |
+|                                                           |
+|   "excluded_devices": [ { "name": "...",                  |
+|                           "serial": "..." } ]             |
+\*---------------------------------------------------------*/
+static bool IsDeviceExcluded(RGBController* rgb_controller)
+{
+    json detector_settings = ResourceManager::get()->GetSettingsManager()->GetSettings("Detectors");
+
+    if(!detector_settings.contains("excluded_devices") || !detector_settings["excluded_devices"].is_array())
+    {
+        return(false);
+    }
+
+    std::string name     = rgb_controller->GetName();
+    std::string serial   = rgb_controller->GetSerial();
+    std::string location = rgb_controller->GetLocation();
+
+    for(const json& entry : detector_settings["excluded_devices"])
+    {
+        if(!entry.is_object() || entry.value("name", "") != name)
+        {
+            continue;
+        }
+
+        std::string excluded_serial   = entry.value("serial", "");
+        std::string excluded_location = entry.value("location", "");
+
+        if(!excluded_serial.empty())
+        {
+            if(excluded_serial == serial)
+            {
+                return(true);
+            }
+        }
+        else if(!excluded_location.empty() && excluded_location == location)
+        {
+            return(true);
+        }
+    }
+
+    return(false);
+}
+
+/*---------------------------------------------------------*\
 | Functions for registering RGBControllers from within      |
 | detectors                                                 |
 \*---------------------------------------------------------*/
 void DetectionManager::RegisterRGBController(RGBController *rgb_controller, const std::string& detection_path)
 {
+    /*-----------------------------------------------------*\
+    | Drop excluded devices before anything uses them       |
+    \*-----------------------------------------------------*/
+    if(IsDeviceExcluded(rgb_controller))
+    {
+        LOG_INFO("[%s] Not registering excluded RGB controller %s", DETECTIONMANAGER, rgb_controller->GetName().c_str());
+
+        delete rgb_controller;
+        return;
+    }
+
     LOG_INFO("[%s] Registering RGB controller %s", DETECTIONMANAGER, rgb_controller->GetName().c_str());
 
     /*-----------------------------------------------------*\
