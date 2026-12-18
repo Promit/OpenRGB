@@ -48,6 +48,19 @@ RGBController_CorsairICueLink::RGBController_CorsairICueLink(CorsairICueLinkCont
     Direct.color_mode       = MODE_COLORS_PER_LED;
     modes.push_back(Direct);
 
+    /*-----------------------------------------------------*\
+    | Onboard hands the lighting back to the hub's stored   |
+    | lighting, as when OpenRGB lets go of it               |
+    \*-----------------------------------------------------*/
+    mode Onboard;
+    Onboard.name            = "Onboard";
+    Onboard.value           = 1;
+    Onboard.flags           = 0;
+    Onboard.color_mode      = MODE_COLORS_NONE;
+    modes.push_back(Onboard);
+
+    onboard                 = false;
+
     SetupZones();
 
     keepalive_thread_run    = 1;
@@ -216,6 +229,11 @@ void RGBController_CorsairICueLink::SetupZones()
 
 void RGBController_CorsairICueLink::DeviceUpdateLEDs()
 {
+    if(onboard.load())
+    {
+        return;
+    }
+
     controller->UpdateLights(&colors[0], colors.size());
 }
 
@@ -231,6 +249,26 @@ void RGBController_CorsairICueLink::DeviceUpdateSingleLED(int /*led*/)
 
 void RGBController_CorsairICueLink::DeviceUpdateMode()
 {
+    bool want_onboard = (modes[active_mode].value == 1);
+
+    if(want_onboard != onboard.load())
+    {
+        /*-------------------------------------------------*\
+        | Stop writing LEDs before handing the lights back, |
+        | and only start again once they are ours           |
+        \*-------------------------------------------------*/
+        if(want_onboard)
+        {
+            onboard = true;
+            controller->SetSoftwareControl(false);
+        }
+        else
+        {
+            controller->SetSoftwareControl(true);
+            onboard = false;
+        }
+    }
+
     DeviceUpdateLEDs();
 }
 

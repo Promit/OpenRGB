@@ -35,6 +35,7 @@ public:
     std::vector<const CorsairICueLinkDevice *>  GetEndpoints();
 
     void                                        UpdateLights(RGBColor* colors, std::size_t num_colors);
+    void                                        SetSoftwareControl(bool software);
 
 private:
     hid_device*                                 dev;
