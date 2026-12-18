@@ -755,6 +755,7 @@ public:
                                     }
     bool                            DiscoverPointerSettings();
     const HIDPP20PointerSettings&   GetPointerSettings() const { return pointer; }
+    HIDPP20PointerSettings          PointerSnapshot();
     uint16_t                        SnapDpi(uint16_t dpi) const;
     bool                            SetSensorDpi(uint16_t dpi);
     bool                            SetReportRateMs(uint8_t interval_ms);
