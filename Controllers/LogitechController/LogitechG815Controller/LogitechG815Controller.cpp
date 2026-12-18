@@ -22,7 +22,8 @@ LogitechG815Controller::LogitechG815Controller(hid_device* dev_handle_0x11, hid_
 
 LogitechG815Controller::~LogitechG815Controller()
 {
-
+    hid_close(dev_pkt_0x11);
+    hid_close(dev_pkt_0x12);
 }
 
 std::string LogitechG815Controller::GetNameString()
