@@ -52,6 +52,23 @@ CorsairICueLinkController::~CorsairICueLinkController()
     delete guard_manager_ptr;
 }
 
+/*---------------------------------------------------------*\
+| Software control: the host sets the lights. Otherwise the |
+| hub runs its own stored lighting, as it does when no      |
+| software holds it                                         |
+\*---------------------------------------------------------*/
+void CorsairICueLinkController::SetSoftwareControl(bool software)
+{
+    if(software)
+    {
+        SetControllerSoftwareMode();
+    }
+    else
+    {
+        SetControllerHardwareMode();
+    }
+}
+
 void CorsairICueLinkController::SetControllerSoftwareMode()
 {
     SendCommand(CORSAIR_ICUE_LINK_CMD_SOFTWARE_MODE, { }, { });
