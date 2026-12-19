@@ -1894,6 +1894,18 @@ unsigned int cli_pre_detection(int argc, char* argv[])
         ret_flags |= RET_FLAG_START_GUI;
     }
 
+#ifdef OPENRGB_SERVER
+    /*-----------------------------------------------------*\
+    | openrgb-server has no interface: where OpenRGB would  |
+    | open its window, it starts the server instead         |
+    \*-----------------------------------------------------*/
+    if(ret_flags & RET_FLAG_START_GUI)
+    {
+        ret_flags &= ~(RET_FLAG_START_GUI | RET_FLAG_I2C_TOOLS | RET_FLAG_START_MINIMIZED);
+        ret_flags |= RET_FLAG_START_SERVER;
+    }
+#endif
+
     return(ret_flags);
 }
 

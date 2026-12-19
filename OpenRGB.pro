@@ -443,6 +443,11 @@ win32:CONFIG(release, debug|release) {
     win32:DESTDIR = release
 }
 
+#-----------------------------------------------------------------------------------------------#
+# openrgb-server builds apart from OpenRGB: its sources are compiled differently.               #
+#-----------------------------------------------------------------------------------------------#
+server:win32:DESTDIR = $${DESTDIR}-server
+
 win32:OBJECTS_DIR = _intermediate_$$DESTDIR/.obj
 win32:MOC_DIR     = _intermediate_$$DESTDIR/.moc
 win32:RCC_DIR     = _intermediate_$$DESTDIR/.qrc
@@ -848,4 +853,55 @@ equals(HID_HOTPLUG_ENABLED, "true") {
 message("HID Hotplug: Enabled")
 } else {
 message("HID Hotplug: Disabled")
+}
+
+#-----------------------------------------------------------------------------------------------#
+# openrgb-server (qmake CONFIG+=server)                                                         #
+#                                                                                               #
+#   The same program without the user interface: no window, no tray, no plugins (which are    #
+#   Qt widgets), and no Qt at all. It runs the SDK server; with no arguments it starts the     #
+#   server instead of opening a window. Built into release-server/ (or debug-server/).         #
+#-----------------------------------------------------------------------------------------------#
+server {
+    TARGET          = openrgb-server
+    CONFIG         -= qt lrelease embed_translations windows
+    # A console program: run from a terminal it stays attached and Ctrl+C stops it.
+    # PromitRGB and the service manager start it without a console window.
+    CONFIG         += console
+    # Qt linked this for OpenRGB; the server uses it directly.
+    win32:LIBS     += -lshell32
+    QT              =
+    DEFINES        += OPENRGB_SERVER
+    FORMS           =
+    RESOURCES       =
+    TRANSLATIONS    =
+    RC_ICONS        =
+    INCLUDEPATH    -= $$GUI_INCLUDES dependencies/ColorWheel SuspendResume/
+    INCLUDEPATH    += qt/
+
+    HEADERS        -= \
+        $$GUI_H \
+        dependencies/ColorWheel/ColorWheel.h \
+        OpenRGBPluginAPI.h \
+        OpenRGBPluginInterface.h \
+        PluginManager.h \
+        SuspendResume/SuspendResume.h \
+        SuspendResume/SuspendResume_Windows.h \
+        SuspendResume/SuspendResume_Linux_FreeBSD.h \
+        SuspendResume/SuspendResume_MacOS.h \
+
+    SOURCES        -= \
+        $$GUI_CPP \
+        dependencies/ColorWheel/ColorWheel.cpp \
+        OpenRGBPluginAPI.cpp \
+        PluginManager.cpp \
+        SuspendResume/SuspendResume_Windows.cpp \
+        SuspendResume/SuspendResume_Linux_FreeBSD.cpp \
+        SuspendResume/SuspendResume_MacOS.cpp \
+
+    OBJECTIVE_SOURCES -= qt/macutils.mm
+
+    # Colour conversions some controllers use; the rest of qt/ is the interface.
+    HEADERS        += qt/hsv.h
+    SOURCES        += qt/hsv.cpp
 }

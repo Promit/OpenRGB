@@ -25,6 +25,8 @@ OpenRGB Windows 64-bit/
 *_release/
 debug/
 release/
+debug-server/
+release-server/
 build/
 Build/
 .qmake.cache

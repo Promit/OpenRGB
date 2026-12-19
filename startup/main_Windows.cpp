@@ -17,7 +17,9 @@
 #include <windows.h>
 #include <thread>
 
+#ifndef OPENRGB_SERVER
 #include <QApplication>
+#endif
 
 #include "cli.h"
 #include "startup.h"
@@ -461,6 +463,17 @@ int main(int argc, char* argv[])
         freopen("CONOUT$", "w", stderr);
         have_console = true;
     }
+
+#ifdef OPENRGB_SERVER
+    /*-----------------------------------------------------*\
+    | openrgb-server is a console program: run from a       |
+    | terminal it already has one                           |
+    \*-----------------------------------------------------*/
+    if(GetConsoleWindow() != NULL)
+    {
+        have_console = true;
+    }
+#endif
 
     return common_main(argc, argv);
 }
