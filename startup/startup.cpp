@@ -12,6 +12,7 @@
 #include "NetworkServer.h"
 #include "startup.h"
 
+#ifndef OPENRGB_SERVER
 #include <QApplication>
 #include <QSessionManager>
 
@@ -19,6 +20,7 @@
 
 #ifdef __APPLE__
 #include "macutils.h"
+#endif
 #endif
 
 #ifdef __linux__
@@ -30,7 +32,7 @@
 *   Linux signal handler                                                                   *
 *                                                                                          *
 \******************************************************************************************/
-#ifdef __linux__
+#if defined(__linux__) && !defined(OPENRGB_SERVER)
 void sigHandler(int s)
 {
     std::signal(s, SIG_DFL);
@@ -64,6 +66,7 @@ int startup(int argc, char* argv[], unsigned int ret_flags)
     | should run, or if there were no command line          |
     | arguments, start the GUI.                             |
     \*-----------------------------------------------------*/
+#ifndef OPENRGB_SERVER
     if(ret_flags & RET_FLAG_START_GUI)
     {
         LOG_TRACE("[main] initializing GUI");
@@ -153,6 +156,7 @@ int startup(int argc, char* argv[], unsigned int ret_flags)
         exitval = a.exec();
     }
     else
+#endif
     {
         /*-------------------------------------------------*\
         | If no GUI is needed, we let the background        |
